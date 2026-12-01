@@ -1,21 +1,25 @@
 package com.mycompany.fitnesstrackerapp.ui;
 
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
+import com.mycompany.fitnesstrackerapp.profile.UserProfile;
+import com.mycompany.fitnesstrackerapp.workout.WorkoutManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
 import javax.swing.*;
 
+public class MainDashboard extends JFrame implements ActionListener {
 
-public class MainDashboard extends JFrame implements ActionListener{
-    
-    
-    JButton btnGoals;
     JLabel lblTitle;
     JButton btnHome, btnWorkout, btnMeals;
-    JButton btnProgress, btnSettings, btnLogout;
+    JButton btnProgress, btnGoals, btnSettings, btnLogout, btnReport;
     JPanel pnlWorkouts, pnlCalories;
     JPanel pnlGoal, pnlRecentActivity;
     JLabel lblWorkouts, lblCalories;
     JLabel lblGoal, lblRecentActivity;
+
+    WorkoutManager workoutManager = new WorkoutManager();
+    int currentUserId = AuthService.getCurrentUser().getId();
 
     public MainDashboard() {
 
@@ -24,20 +28,12 @@ public class MainDashboard extends JFrame implements ActionListener{
         setTitle("Main Dashboard");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-//lbl
-        lblTitle = new JLabel("FITNESS TRACKER DASHBOARD");
-        lblTitle.setBounds(300, 40, 400, 50);
+        setVisible(true);
+
+        lblTitle = new JLabel("FITNESS TRACKER DASHBOARD", SwingConstants.CENTER);
+        lblTitle.setBounds(192, 30, 600, 50);
         add(lblTitle);
-        
-        lblCalories = new JLabel("");
-        lblCalories.setBounds(20, 40, 150, 50);
-        pnlCalories.add(lblCalories);
 
-        lblGoal = new JLabel("");
-        lblGoal.setBounds(20, 40, 150, 50);
-        pnlGoal.add(lblGoal);
-
-//btn
         btnHome = new JButton("HOME");
         btnHome.setBounds(50, 130, 150, 50);
         add(btnHome);
@@ -53,115 +49,154 @@ public class MainDashboard extends JFrame implements ActionListener{
         btnProgress = new JButton("PROGRESS");
         btnProgress.setBounds(50, 340, 150, 50);
         add(btnProgress);
-        
+
         btnGoals = new JButton("GOALS");
         btnGoals.setBounds(50, 410, 150, 50);
         add(btnGoals);
+        
+        btnReport = new JButton("REPORT");
+        btnReport.setBounds(50, 480, 150, 50);
+        add(btnReport);
 
         btnSettings = new JButton("SETTINGS");
-        btnSettings.setBounds(50, 480, 150, 50);
+        btnSettings.setBounds(50, 550, 150, 50);
         add(btnSettings);
 
         btnLogout = new JButton("LOGOUT");
-        btnLogout.setBounds(50, 550, 150, 50);
+        btnLogout.setBounds(820, 590, 130, 40);
         add(btnLogout);
-//pnl
+
         pnlWorkouts = new JPanel();
         pnlWorkouts.setLayout(null);
-        pnlWorkouts.setBorder(
-            BorderFactory.createTitledBorder("Total Workouts")
-        );
+        pnlWorkouts.setBorder(BorderFactory.createTitledBorder("Total Workouts"));
         pnlWorkouts.setBounds(250, 130, 200, 130);
         add(pnlWorkouts);
 
         lblWorkouts = new JLabel("");
         lblWorkouts.setBounds(20, 40, 150, 50);
-        lblWorkouts.add(lblWorkouts);
+        pnlWorkouts.add(lblWorkouts);
 
         pnlCalories = new JPanel();
         pnlCalories.setLayout(null);
-        pnlCalories.setBorder(
-        BorderFactory.createTitledBorder("Total Calories")
-        );
+        pnlCalories.setBorder(BorderFactory.createTitledBorder("Total Calories"));
         pnlCalories.setBounds(480, 130, 200, 130);
         add(pnlCalories);
 
+        lblCalories = new JLabel("");
+        lblCalories.setBounds(10, 40, 180, 50);
+        pnlCalories.add(lblCalories);
+
         pnlGoal = new JPanel();
         pnlGoal.setLayout(null);
-        pnlGoal.setBorder(
-        BorderFactory.createTitledBorder("Fitness Goal")
-        );
+        pnlGoal.setBorder(BorderFactory.createTitledBorder("Fitness Goal"));
         pnlGoal.setBounds(710, 130, 200, 130);
         add(pnlGoal);
 
+        lblGoal = new JLabel("");
+        lblGoal.setBounds(20, 40, 150, 50);
+        pnlGoal.add(lblGoal);
+
         pnlRecentActivity = new JPanel();
         pnlRecentActivity.setLayout(null);
-        pnlRecentActivity.setBorder(
-        BorderFactory.createTitledBorder("Recent Activity")
-        );
+        pnlRecentActivity.setBorder(BorderFactory.createTitledBorder("Recent Activity"));
         pnlRecentActivity.setBounds(250, 300, 660, 250);
         add(pnlRecentActivity);
 
         lblRecentActivity = new JLabel("");
-        lblRecentActivity.setBounds(20, 40, 600, 150);
+        lblRecentActivity.setBounds(20, 40, 620, 180);
+        lblRecentActivity.setVerticalAlignment(SwingConstants.TOP);
         pnlRecentActivity.add(lblRecentActivity);
-//actionlistener
-        
-
 
         btnHome.addActionListener(this);
         btnWorkout.addActionListener(this);
-        
-        
-        
         btnMeals.addActionListener(this);
         btnProgress.addActionListener(this);
         btnGoals.addActionListener(this);
+        btnReport.addActionListener(this);
         btnSettings.addActionListener(this);
         btnLogout.addActionListener(this);
-        
+
+        loadDashboardData();
     }
-    
-    private void openPanel(String title, JPanel panel) {
 
-    JFrame frame = new JFrame(title);
+    private void loadDashboardData() {
 
-    frame.setSize(800, 600);
-    frame.setLocationRelativeTo(null);
-    frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        workoutManager.loadWorkouts(currentUserId);
 
-    frame.add(panel);
+        lblWorkouts.setText(String.valueOf(workoutManager.getWorkoutCount()));
+        lblCalories.setText(workoutManager.getTotalCaloriesBurned() + " kcal burned");
 
-    frame.setVisible(true);
-}
-    
+        try {
+            UserProfile.Goals goals = UserProfile.getGoals(currentUserId);
+
+            if (goals.getWeeklyWorkoutMinutes() == 0) {
+                lblGoal.setText("No goal set yet");
+            } else {
+                lblGoal.setText(goals.getWeeklyWorkoutMinutes() + " min / week");
+            }
+
+        } catch (SQLException ex) {
+            lblGoal.setText("Unavailable");
+        }
+
+        String recent = workoutManager.getRecentActivityText(5);
+
+        if (recent.isEmpty()) {
+            lblRecentActivity.setText("No workouts logged yet.");
+        } else {
+            lblRecentActivity.setText("<html>" + recent.replace("\n", "<br>") + "</html>");
+        }
+    }
+
     @Override
-public void actionPerformed(ActionEvent e) {
+    public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == btnHome) {
+            loadDashboardData();
+        }
 
-    if(e.getSource() == btnWorkout){
-    openPanel("Workout Panel", new WorkoutPanels());
-    }
-    else if(e.getSource() == btnMeals){
-    MealPanel app = new MealPanel();
-    app.setVisible(true);
-    this.dispose();
-    }
-    else if(e.getSource() == btnGoals){
-    openPanel("Goals Panel", new GoalsPanel());
-    }
-    else if(e.getSource() == btnSettings){
-    openPanel("Settings Panel", new SettingsPanel());
-    }
-    else if(e.getSource() == btnProgress){
-    ProgressPanel app = new ProgressPanel();
-    app.setVisible(true);
-    dispose();
-    }
-    else if(e.getSource() == btnLogout){
-    LoginFormUI app = new LoginFormUI();
-    app.setVisible(true);
-    dispose();
+        if (e.getSource() == btnWorkout) {
+            WorkoutPanels app = new WorkoutPanels();
+            app.setVisible(true);
+            this.dispose();
+        }
 
+        if (e.getSource() == btnMeals) {
+            MealPanel app = new MealPanel();
+            app.setVisible(true);
+            this.dispose();
+        }
+
+        if (e.getSource() == btnProgress) {
+            ProgressPanel app = new ProgressPanel();
+            app.setVisible(true);
+            this.dispose();
+        }
+
+        if (e.getSource() == btnGoals) {
+            GoalsPanel app = new GoalsPanel();
+            app.setVisible(true);
+            this.dispose();
+        } 
+        
+        if (e.getSource() == btnReport) {
+            ReportGeneratorUI app = new ReportGeneratorUI();
+            app.setVisible(true);
+            this.dispose();
+        }
+
+        if (e.getSource() == btnSettings) {
+            SettingsPanel app = new SettingsPanel();
+            app.setVisible(true);
+            this.dispose();
+        }
+
+        if (e.getSource() == btnLogout) {
+            AuthService.logout();
+            LoginFormUI app = new LoginFormUI();
+            app.setVisible(true);
+            this.dispose();
+        }
     }
-    }
+
+   
 }
