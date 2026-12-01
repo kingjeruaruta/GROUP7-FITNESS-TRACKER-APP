@@ -1,7 +1,9 @@
 package com.mycompany.fitnesstrackerapp.ui;
 
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
 import javax.swing.*;
 
 public class RegisterForm extends JFrame implements ActionListener {
@@ -23,8 +25,8 @@ public class RegisterForm extends JFrame implements ActionListener {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        lblTitle = new JLabel("CREATE ACCOUNT");
-        lblTitle.setBounds(400, 70, 250, 50);
+        lblTitle = new JLabel("CREATE ACCOUNT", SwingConstants.CENTER);
+        lblTitle.setBounds(242, 60, 500, 50);
         add(lblTitle);
 
         lblName = new JLabel("FULL NAME:");
@@ -89,9 +91,45 @@ public class RegisterForm extends JFrame implements ActionListener {
         }
 
         if (e.getSource() == btnRegister) {
-            // Registration logic will go here.
+
+            String name = tfName.getText().trim();
+            String username = tfUsername.getText().trim();
+            String email = tfEmail.getText().trim();
+            String password = new String(pfPassword.getPassword());
+            String confirm = new String(pfConfirmPassword.getPassword());
+
+            if (name.isEmpty() || username.isEmpty() || email.isEmpty()
+                    || password.isEmpty() || confirm.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please fill in all fields.",
+                        "Register", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            if (!password.equals(confirm)) {
+                JOptionPane.showMessageDialog(this, "Passwords do not match.",
+                        "Register", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            try {
+                AuthService.register(username, name, email, password);
+
+                JOptionPane.showMessageDialog(this, "Account created! You can now log in.",
+                        "Success", JOptionPane.INFORMATION_MESSAGE);
+
+                LoginFormUI app = new LoginFormUI();
+                app.setVisible(true);
+                this.dispose();
+
+            } catch (IllegalArgumentException ex) {
+               
+                JOptionPane.showMessageDialog(this, ex.getMessage(),
+                        "Register", JOptionPane.WARNING_MESSAGE);
+
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
-
-    
 }

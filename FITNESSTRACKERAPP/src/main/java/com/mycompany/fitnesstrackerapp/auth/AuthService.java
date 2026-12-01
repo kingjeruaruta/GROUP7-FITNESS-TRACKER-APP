@@ -41,29 +41,34 @@ public class AuthService {
         return null;
     }
 
-    public static User register(String username, String name, String password) throws SQLException {
+    public static User register(String username, String name, String email, String password) throws SQLException {
         if (username == null || username.trim().length() < 3) {
             throw new IllegalArgumentException("Username must be at least 3 characters.");
         }
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Name cannot be empty.");
         }
+        if (email == null || !email.contains("@")) {
+            throw new IllegalArgumentException("Please enter a valid email.");
+        }
         if (password == null || password.length() < 6) {
             throw new IllegalArgumentException("Password must be at least 6 characters.");
         }
         username = username.trim();
         name = name.trim();
+        email = email.trim();
 
         if (usernameExists(username)) {
             throw new IllegalArgumentException("Username is already taken.");
         }
 
-        String sql = "INSERT INTO users (username, name, password) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO users (username, name, email, password) VALUES (?, ?, ?, ?)";
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, username);
             ps.setString(2, name);
-            ps.setString(3, hashPassword(password));
+            ps.setString(3, email);
+            ps.setString(4, hashPassword(password));
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 int id = keys.next() ? keys.getInt(1) : 0;

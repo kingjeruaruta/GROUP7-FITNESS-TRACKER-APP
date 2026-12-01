@@ -17,4 +17,5 @@
             <version>9.7.0</version>
         </dependency>
     </dependencies>
+    <name>FITNESS-TRACKER-APP-FINALS</name>
 </project>

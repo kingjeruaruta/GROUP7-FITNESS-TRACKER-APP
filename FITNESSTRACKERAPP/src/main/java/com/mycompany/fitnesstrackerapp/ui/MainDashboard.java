@@ -1,7 +1,11 @@
 package com.mycompany.fitnesstrackerapp.ui;
 
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
+import com.mycompany.fitnesstrackerapp.profile.UserProfile;
+import com.mycompany.fitnesstrackerapp.workout.WorkoutManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
 import javax.swing.*;
 
 public class MainDashboard extends JFrame implements ActionListener {
@@ -14,6 +18,9 @@ public class MainDashboard extends JFrame implements ActionListener {
     JLabel lblWorkouts, lblCalories;
     JLabel lblGoal, lblRecentActivity;
 
+    WorkoutManager workoutManager = new WorkoutManager();
+    int currentUserId = AuthService.getCurrentUser().getId();
+
     public MainDashboard() {
 
         setLayout(null);
@@ -21,9 +28,10 @@ public class MainDashboard extends JFrame implements ActionListener {
         setTitle("Main Dashboard");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        setVisible(true);
 
-        lblTitle = new JLabel("FITNESS TRACKER DASHBOARD");
-        lblTitle.setBounds(300, 40, 400, 50);
+        lblTitle = new JLabel("FITNESS TRACKER DASHBOARD", SwingConstants.CENTER);
+        lblTitle.setBounds(192, 30, 600, 50);
         add(lblTitle);
 
         btnHome = new JButton("HOME");
@@ -71,7 +79,7 @@ public class MainDashboard extends JFrame implements ActionListener {
         add(pnlCalories);
 
         lblCalories = new JLabel("");
-        lblCalories.setBounds(20, 40, 150, 50);
+        lblCalories.setBounds(10, 40, 180, 50);
         pnlCalories.add(lblCalories);
 
         pnlGoal = new JPanel();
@@ -91,7 +99,8 @@ public class MainDashboard extends JFrame implements ActionListener {
         add(pnlRecentActivity);
 
         lblRecentActivity = new JLabel("");
-        lblRecentActivity.setBounds(20, 40, 600, 150);
+        lblRecentActivity.setBounds(20, 40, 620, 180);
+        lblRecentActivity.setVerticalAlignment(SwingConstants.TOP);
         pnlRecentActivity.add(lblRecentActivity);
 
         btnHome.addActionListener(this);
@@ -101,23 +110,49 @@ public class MainDashboard extends JFrame implements ActionListener {
         btnGoals.addActionListener(this);
         btnSettings.addActionListener(this);
         btnLogout.addActionListener(this);
+
+        loadDashboardData();
     }
 
-    // Ang WorkoutPanels, SettingsPanel at GoalsPanel ay JPanel (hindi JFrame),
-    // kaya kailangan natin silang ilagay sa JFrame para makita.
-    private void openPanel(String title, JPanel panel) {
-        JFrame frame = new JFrame(title);
-        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.add(panel);
-        frame.setSize(720, 520);
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
+    private void loadDashboardData() {
+
+        workoutManager.loadWorkouts(currentUserId);
+
+        lblWorkouts.setText(String.valueOf(workoutManager.getWorkoutCount()));
+        lblCalories.setText(workoutManager.getTotalCaloriesBurned() + " kcal burned");
+
+        try {
+            UserProfile.Goals goals = UserProfile.getGoals(currentUserId);
+
+            if (goals.getWeeklyWorkoutMinutes() == 0) {
+                lblGoal.setText("No goal set yet");
+            } else {
+                lblGoal.setText(goals.getWeeklyWorkoutMinutes() + " min / week");
+            }
+
+        } catch (SQLException ex) {
+            lblGoal.setText("Unavailable");
+        }
+
+        String recent = workoutManager.getRecentActivityText(5);
+
+        if (recent.isEmpty()) {
+            lblRecentActivity.setText("No workouts logged yet.");
+        } else {
+            lblRecentActivity.setText("<html>" + recent.replace("\n", "<br>") + "</html>");
+        }
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == btnHome) {
+            loadDashboardData();
+        }
+
         if (e.getSource() == btnWorkout) {
-            openPanel("Workouts", new WorkoutPanels());
+            WorkoutPanels app = new WorkoutPanels();
+            app.setVisible(true);
+            this.dispose();
         }
 
         if (e.getSource() == btnMeals) {
@@ -133,14 +168,19 @@ public class MainDashboard extends JFrame implements ActionListener {
         }
 
         if (e.getSource() == btnGoals) {
-            openPanel("Goals", new GoalsPanel());
+            GoalsPanel app = new GoalsPanel();
+            app.setVisible(true);
+            this.dispose();
         }
 
         if (e.getSource() == btnSettings) {
-            openPanel("Settings", new SettingsPanel());
+            SettingsPanel app = new SettingsPanel();
+            app.setVisible(true);
+            this.dispose();
         }
 
         if (e.getSource() == btnLogout) {
+            AuthService.logout();
             LoginFormUI app = new LoginFormUI();
             app.setVisible(true);
             this.dispose();

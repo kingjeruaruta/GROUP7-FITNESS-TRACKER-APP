@@ -1,7 +1,10 @@
 package com.mycompany.fitnesstrackerapp.ui;
 
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
+import com.mycompany.fitnesstrackerapp.model.User;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
 import javax.swing.*;
 
 public class LoginFormUI extends JFrame implements ActionListener {
@@ -18,8 +21,8 @@ public class LoginFormUI extends JFrame implements ActionListener {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        lblTitle = new JLabel("FITNESS TRACKER");
-        lblTitle.setBounds(350, 100, 300, 50);
+        lblTitle = new JLabel("FITNESS TRACKER", SwingConstants.CENTER);
+        lblTitle.setBounds(242, 80, 500, 70);
         add(lblTitle);
 
         lblUsername = new JLabel("USERNAME:");
@@ -52,16 +55,39 @@ public class LoginFormUI extends JFrame implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == btnRegister) {
-            RegisterForm app = new RegisterForm();
+            RegisterForm app = new RegisterForm();  
             app.setVisible(true);
             this.dispose();
         }
 
         if (e.getSource() == btnLogin) {
-            
-            MainDashboard app = new MainDashboard();
-            app.setVisible(true);
-            this.dispose();
+
+            String username = tfusername.getText().trim();
+            String password = new String(pfpassword.getPassword());
+
+            if (username.isEmpty() || password.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please enter your username and password.",
+                        "Login", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            try {
+                User user = AuthService.login(username, password);
+
+                if (user == null) {
+                    JOptionPane.showMessageDialog(this, "Invalid username or password.",
+                            "Login Failed", JOptionPane.ERROR_MESSAGE);
+                    pfpassword.setText("");
+                } else {
+                    MainDashboard app = new MainDashboard();
+                    app.setVisible(true);
+                    this.dispose();
+                }
+
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 }
