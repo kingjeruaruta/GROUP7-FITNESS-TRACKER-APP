@@ -44,7 +44,7 @@ Package: `com.mycompany.fitnesstrackerapp`
 ## How to Run
 
 1. Install WampServer and start all services.
-2. Open phpMyAdmin and import `schema.sql` (it's in the `FITNESSTRACKERAPP` folder).
+2. Open phpMyAdmin and import `fitness_tracker.sql` (it's in the `FITNESSTRACKERAPP` folder).
 3. Open the `FITNESSTRACKERAPP` folder in NetBeans (JDK 24 or higher).
 4. Clean and Build, then run `FITNESSTRACKERAPP.java`.
 
