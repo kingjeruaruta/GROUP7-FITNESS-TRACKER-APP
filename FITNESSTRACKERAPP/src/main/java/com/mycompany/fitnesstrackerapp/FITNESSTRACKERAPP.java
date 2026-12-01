@@ -9,7 +9,5 @@ public class FITNESSTRACKERAPP {
         LoginFormUI app = new LoginFormUI();
         app.setVisible(true);
         
+    }
 }
-}
-//commitment
-//lagay

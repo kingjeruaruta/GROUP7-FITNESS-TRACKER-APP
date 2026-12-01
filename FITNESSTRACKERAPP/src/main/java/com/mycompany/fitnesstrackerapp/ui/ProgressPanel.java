@@ -1,23 +1,27 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.fitnesstrackerapp.ui;
+
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
+import com.mycompany.fitnesstrackerapp.workout.WorkoutManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import javax.swing.*;
-/**
- *
- * @author User
- */
+
 public class ProgressPanel extends JFrame implements ActionListener{
     
     JLabel lblTitle, lblTotalWorkouts;
     JLabel lblCalories, lblAverage;
     JLabel lblHistory;
+
     JComboBox<String> cbTimeRange;
+
     JTextArea txtHistory;
+
     JButton btnBack;
+
+    WorkoutManager workoutManager = new WorkoutManager();
+    int currentUserId = AuthService.getCurrentUser().getId();
 
     public ProgressPanel() {
 
@@ -27,8 +31,8 @@ public class ProgressPanel extends JFrame implements ActionListener{
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        lblTitle = new JLabel("YOUR FITNESS PROGRESS");
-        lblTitle.setBounds(350, 50, 350, 50);
+        lblTitle = new JLabel("YOUR FITNESS PROGRESS", SwingConstants.CENTER);
+        lblTitle.setBounds(242, 40, 500, 50);
         add(lblTitle);
 
         cbTimeRange = new JComboBox<String>(
@@ -59,25 +63,84 @@ public class ProgressPanel extends JFrame implements ActionListener{
         add(lblHistory);
 
         txtHistory = new JTextArea();
-        txtHistory.setBounds(400, 200, 450, 200);
         txtHistory.setEditable(false);
-        add(txtHistory);
+
+        JScrollPane scrollHistory = new JScrollPane(txtHistory);
+        scrollHistory.setBounds(400, 200, 450, 200);
+        add(scrollHistory);
 
         btnBack = new JButton("BACK");
         btnBack.setBounds(100, 500, 150, 50);
         add(btnBack);
 
         btnBack.addActionListener(this);
+        cbTimeRange.addActionListener(this);
+
+        workoutManager.loadWorkouts(currentUserId);
+    }
+
+    private LocalDateTime getStartOfRange() {
+        int choice = cbTimeRange.getSelectedIndex();
+        LocalDateTime now = LocalDateTime.now();
+
+        if (choice == 1) {
+            return now.minusWeeks(1);
+        } else if (choice == 2) {
+            return now.minusMonths(1);
+        } else if (choice == 3) {
+            return now.minusMonths(3);
+        } else if (choice == 4) {
+            return now.minusYears(1);
+        }
+        return null;
+    }
+
+    private void showProgress() {
+
+        LocalDateTime since = getStartOfRange();
+
+        if (since == null) {
+            lblTotalWorkouts.setText("Total Workouts:");
+            lblCalories.setText("Total Calories:");
+            lblAverage.setText("Average per Week:");
+            txtHistory.setText("");
+            return;
+        }
+
+        workoutManager.loadWorkouts(currentUserId);
+
+        int count = workoutManager.getCountSince(since);
+        double calories = workoutManager.getCaloriesBurnedSince(since);
+
+        double weeks = ChronoUnit.DAYS.between(since, LocalDateTime.now()) / 7.0;
+        if (weeks < 1) {
+            weeks = 1;
+        }
+
+        lblTotalWorkouts.setText("Total Workouts: " + count);
+        lblCalories.setText("Total Calories: " + calories + " kcal");
+        lblAverage.setText("Average per Week: " + String.format("%.1f", count / weeks) + " workouts");
+
+        String history = workoutManager.getHistoryText(since);
+
+        if (history.isEmpty()) {
+            txtHistory.setText("No workouts in this time range.");
+        } else {
+            txtHistory.setText(history);
+        }
     }
     
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if(e.getSource() == btnBack){
-            MainDashboard app = new MainDashboard();
-        app.setVisible(true);
+        if (e.getSource() == cbTimeRange) {
+            showProgress();
+        }
 
-        this.dispose();
+        if (e.getSource() == btnBack) {
+            MainDashboard app = new MainDashboard();
+            app.setVisible(true);
+            this.dispose();
         }
     }
     

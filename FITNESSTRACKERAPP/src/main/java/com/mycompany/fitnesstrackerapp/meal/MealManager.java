@@ -6,11 +6,15 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 public class MealManager {
 
-    private Meal[] meals = new Meal[100];
+    private Meal[] meals = new Meal[1000];
     private int mealCount = 0;
+
+    // ---------- DATABASE ----------
 
     public boolean saveMeal(int userId, String name, double calories, String nutritionalInfo) {
 
@@ -36,7 +40,8 @@ public class MealManager {
     public void loadMeals(int userId) {
         mealCount = 0;
 
-        String sql = "SELECT meal_id, name, calories, nutritional_info FROM meals WHERE user_id = ?";
+        String sql = "SELECT meal_id, name, calories, nutritional_info, logged_at "
+                   + "FROM meals WHERE user_id = ? ORDER BY meal_id ASC";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -47,13 +52,19 @@ public class MealManager {
 
                 while (rs.next() && mealCount < meals.length) {
 
-                    meals[mealCount] = new Meal(
+                    Meal m = new Meal(
                             rs.getInt("meal_id"),
                             rs.getString("name"),
                             rs.getDouble("calories"),
                             rs.getString("nutritional_info")
                     );
 
+                    Timestamp ts = rs.getTimestamp("logged_at");
+                    if (ts != null) {
+                        m.setLoggedAt(ts.toLocalDateTime());
+                    }
+
+                    meals[mealCount] = m;
                     mealCount++;
                 }
             }
@@ -62,6 +73,8 @@ public class MealManager {
             System.out.println("Load failed: " + e.getMessage());
         }
     }
+
+    // ---------- ARRAY ACCESS ----------
 
     public int getMealCount() {
         return mealCount;
@@ -74,24 +87,44 @@ public class MealManager {
         return null;
     }
 
+    // ---------- TOTALS ----------
+
+    public double getCaloriesSince(LocalDateTime since) {
+        double total = 0;
+
+        for (int i = 0; i < mealCount; i++) {
+            LocalDateTime logged = meals[i].getLoggedAt();
+
+            if (since == null || (logged != null && !logged.isBefore(since))) {
+                total = total + meals[i].getCalories();
+            }
+        }
+
+        return total;
+    }
+
+    // ---------- TEXT OUTPUT ----------
+
+    public String getMealAsText(Meal m) {
+        return "ID: " + m.getMealId()
+                + " | " + m.getName()
+                + " | " + m.getCalories() + " cal"
+                + " | " + m.getNutritionalInfo()
+                + "\n";
+    }
+
     public String getMealsAsText() {
 
         StringBuilder text = new StringBuilder();
 
         for (int i = 0; i < mealCount; i++) {
-            text.append("ID: ")
-                .append(meals[i].getMealId())
-                .append(" | ")
-                .append(meals[i].getName())
-                .append(" | ")
-                .append(meals[i].getCalories())
-                .append(" cal | ")
-                .append(meals[i].getNutritionalInfo())
-                .append("\n");
+            text.append(getMealAsText(meals[i]));
         }
 
         return text.toString();
     }
+
+    // ---------- SELECTION SORT ----------
 
     public void sortByCalories() {
 
@@ -144,6 +177,8 @@ public class MealManager {
             swap(i, min);
         }
     }
+
+    // ---------- BINARY SEARCH (by name) ----------
 
     public Meal searchByName(String name) {
 

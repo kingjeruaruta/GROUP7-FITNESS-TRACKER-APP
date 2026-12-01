@@ -1,5 +1,6 @@
 package com.mycompany.fitnesstrackerapp.ui;
 
+import com.mycompany.fitnesstrackerapp.auth.AuthService;
 import com.mycompany.fitnesstrackerapp.meal.MealManager;
 import com.mycompany.fitnesstrackerapp.model.Meal;
 import java.awt.Color;
@@ -20,7 +21,7 @@ public class MealPanel extends JFrame implements ActionListener {
     JTextArea txtMeals;
 
     MealManager mealManager = new MealManager();
-    int currentUserId = 1; 
+    int currentUserId = AuthService.getCurrentUser().getId();
 
     public MealPanel() {
         setLayout(null);
@@ -29,10 +30,8 @@ public class MealPanel extends JFrame implements ActionListener {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        lblTitle = new JLabel("MEALS TRACKER");
-        lblTitle.setFont(new Font("Serif", Font.BOLD, 24));
-        lblTitle.setHorizontalAlignment(JLabel.CENTER);
-        lblTitle.setBounds(300, 20, 400, 40);
+        lblTitle = new JLabel("MEALS TRACKER", SwingConstants.CENTER);
+        lblTitle.setBounds(292, 20, 400, 50);
         add(lblTitle);
 
         lblMealName = new JLabel("Meal Name:");
@@ -132,7 +131,81 @@ public class MealPanel extends JFrame implements ActionListener {
             mealManager.loadMeals(currentUserId);
             txtMeals.setText(mealManager.getMealsAsText());
         }
- 
-    
+
+        if (e.getSource() == btnAdd) {
+
+            String name = txtMealName.getText().trim();
+            String info = txtNutritionalInfo.getText().trim();
+
+            if (name.isEmpty() || txtCalories.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Meal name and calories are required.",
+                        "Add Meal", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            if (info.isEmpty()) {
+                info = "N/A";
+            }
+
+            try {
+                double calories = Double.parseDouble(txtCalories.getText().trim());
+
+                if (calories < 0) {
+                    JOptionPane.showMessageDialog(this, "Calories cannot be negative.",
+                            "Add Meal", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                if (mealManager.saveMeal(currentUserId, name, calories, info)) {
+                    txtMealName.setText("");
+                    txtCalories.setText("");
+                    txtNutritionalInfo.setText("");
+                    mealManager.loadMeals(currentUserId);
+                    txtMeals.setText(mealManager.getMealsAsText());
+                } else {
+                    JOptionPane.showMessageDialog(this, "Failed to save meal. Check the database connection.",
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                }
+
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Calories must be a number.",
+                        "Add Meal", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+
+        if (e.getSource() == btnSearch) {
+
+            String keyword = txtSearch.getText().trim();
+
+            if (keyword.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Enter a meal name to search.",
+                        "Search", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            // Binary search (exact name match)
+            Meal found = mealManager.searchByName(keyword);
+
+            if (found == null) {
+                txtMeals.setText("No meal found with the name \"" + keyword + "\".");
+            } else {
+                txtMeals.setText("SEARCH RESULT:\n" + mealManager.getMealAsText(found));
+            }
+        }
+
+        if (e.getSource() == btnSort) {
+
+            String choice = (String) cmbSort.getSelectedItem();
+
+            if (choice.equals("Calories")) {
+                mealManager.sortByCalories();
+            } else if (choice.equals("Name")) {
+                mealManager.sortByName();
+            } else if (choice.equals("Nutritional Info")) {
+                mealManager.sortByNutritionalInfo();
+            }
+
+            txtMeals.setText(mealManager.getMealsAsText());
+        }
     }
 }
