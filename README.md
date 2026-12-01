@@ -1,35 +1,28 @@
-# Fitness Tracker Application
+# Fitness Tracker App
 
-A desktop fitness tracker built with Java Swing for midterm project. Users can log workouts and meals, set fitness goals, and view their progress.
-
-## Project Status
-
-About 50% done as of November 6, 2026.
-
-- Done: GUI of all pages, MySQL database and connection, model classes
-- In progress: logic behind the screens (login, register, saving and loading workouts, goals progress, reports)
+A desktop fitness tracker made with Java Swing for our midterm project. You can log workouts and meals, set daily and weekly goals, and check your progress over time.
 
 ## Features
 
-- Login and Register
-- Main Dashboard with sidebar navigation
-- Workouts: log name, duration, and calories burned
-- Meals: log name, calories, and nutritional info
+- Login and register
+- Main dashboard with a sidebar
+- Workouts: add and delete workouts (name, duration, calories burned)
+- Meals: add meals (name, calories, nutritional info), search, and sort
 - Goals: daily calorie intake, daily calorie burn, weekly workout minutes
-- Progress and report summary
-- Account settings: change name, username, and password
+- Progress report: pick a time range (1 week, 1 month, 3 months, 1 year) to see total workouts, total calories, weekly average, and workout history
+- Settings: change name, username, and password, or log out
 
 ## Data Structures and Algorithms
 
 - Workouts and meals are stored in arrays
-- Meals can be sorted by calories, name, or nutritional info
+- Meals can be sorted by calories, name, or nutritional info (selection sort)
 - Meals can be searched by name using binary search
-- Workout search by ID (binary search) is still in progress
+- Workouts can be searched by ID using binary search
 
 ## Built With
 
-- Java (JDK 24), Swing (null layout)
-- Maven, NetBeans
+- Java (JDK 24) and Swing (null layout)
+- Maven and NetBeans
 - MySQL through WampServer
 - mysql-connector-j 9.7.0 (the only external library)
 
@@ -45,19 +38,22 @@ Package: `com.mycompany.fitnesstrackerapp`
 | `profile` | UserProfile (profile and goals) |
 | `workout` | WorkoutManager |
 | `meal` | MealManager |
-| `report` | ReportGenerator |
+| `report` | ReportGenerator (builds the progress summary) |
 | `ui` | All screens |
 
 ## How to Run
 
 1. Install WampServer and start all services.
-2. Open phpMyAdmin and import `schema.sql` (it is in the `FITNESSTRACKERAPP` folder).
+2. Open phpMyAdmin and import `schema.sql` (it's in the `FITNESSTRACKERAPP` folder).
 3. Open the `FITNESSTRACKERAPP` folder in NetBeans (JDK 24 or higher).
 4. Clean and Build, then run `FITNESSTRACKERAPP.java`.
 
 The app connects to MySQL on `localhost:3306` as `root` with no password. Database name: `fitness_tracker`.
 
+The database only has the admin user at the start. Everything else (workouts, meals, goals, other users) is added through the app.
+
 ## Group Members
+
 | Member | Part |
 | --- | --- |
 | Noel Dickenson | GUI and Main Dashboard |
@@ -65,4 +61,3 @@ The app connects to MySQL on `localhost:3306` as `root` with no password. Databa
 | Sharmaine Legasto | Meals and Nutrition |
 | King Aruta | User Profile and Fitness Goals |
 | Marvs Marfil | Reports, Integration, Database |
-
